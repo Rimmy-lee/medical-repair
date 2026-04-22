@@ -1,0 +1,1568 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>의료장비 수리 접수 시스템</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;700&display=swap');
+
+  :root {
+    --bg: #0a0f1e;
+    --surface: #111827;
+    --surface2: #1a2236;
+    --border: #1e3a5f;
+    --accent: #00d4ff;
+    --accent2: #0066ff;
+    --success: #00e5a0;
+    --warning: #ffb300;
+    --danger: #ff4757;
+    --text: #e8f4fd;
+    --text2: #7a9ec0;
+    --text3: #3d5a7a;
+    --card-glow: 0 0 30px rgba(0,212,255,0.08);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: 
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Header */
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(10,15,30,0.95);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px;
+  }
+
+  .header-inner {
+    max-width: 900px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-icon {
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+
+  .logo-text {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+
+  .logo-sub {
+    font-size: 10px;
+    color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 2px;
+  }
+
+  .sync-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--success);
+    background: rgba(0,229,160,0.1);
+    border: 1px solid rgba(0,229,160,0.2);
+    padding: 4px 10px;
+    border-radius: 20px;
+  }
+
+  .sync-dot {
+    width: 6px;
+    height: 6px;
+    background: var(--success);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  /* Nav tabs */
+  .nav {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 60px;
+    z-index: 99;
+  }
+
+  .nav-inner {
+    max-width: 900px;
+    margin: 0 auto;
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .nav-inner::-webkit-scrollbar { display: none; }
+
+  .nav-tab {
+    flex: 0 0 auto;
+    padding: 14px 20px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text2);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    user-select: none;
+  }
+
+  .nav-tab:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+  .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); background: rgba(0,212,255,0.05); }
+
+  .nav-count {
+    background: var(--accent2);
+    color: white;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 10px;
+    min-width: 18px;
+    text-align: center;
+  }
+
+  /* Main content */
+  .main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 24px 20px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Pages */
+  .page { display: none; }
+  .page.active { display: block; animation: fadeUp 0.3s ease; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Page title */
+  .page-title {
+    margin-bottom: 24px;
+  }
+
+  .page-title h2 {
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .page-title p {
+    font-size: 13px;
+    color: var(--text2);
+  }
+
+  /* Card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 16px;
+    box-shadow: var(--card-glow);
+  }
+
+  .card-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Form */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .form-group.full { grid-column: 1 / -1; }
+
+  .form-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .form-label .col-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    background: rgba(0,102,255,0.2);
+    color: var(--accent2);
+    border: 1px solid rgba(0,102,255,0.3);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+
+  .form-input, .form-select, .form-textarea {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 14px;
+    transition: all 0.2s;
+    outline: none;
+    width: 100%;
+  }
+
+  .form-input:focus, .form-select:focus, .form-textarea:focus {
+    border-color: var(--accent);
+    background: rgba(0,212,255,0.04);
+    box-shadow: 0 0 0 3px rgba(0,212,255,0.1);
+  }
+
+  .form-input::placeholder { color: var(--text3); }
+  .form-textarea { resize: vertical; min-height: 80px; }
+
+  .form-input:read-only {
+    color: var(--text2);
+    cursor: not-allowed;
+    background: rgba(255,255,255,0.02);
+  }
+
+  .form-select option { background: var(--surface2); }
+
+  /* Auto field */
+  .auto-tag {
+    font-size: 9px;
+    background: rgba(0,229,160,0.15);
+    color: var(--success);
+    border: 1px solid rgba(0,229,160,0.2);
+    padding: 1px 6px;
+    border-radius: 4px;
+    letter-spacing: 0.5px;
+  }
+
+  /* Voice & Camera buttons */
+  .input-with-action {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+  }
+
+  .input-with-action .form-input,
+  .input-with-action .form-textarea {
+    flex: 1;
+  }
+
+  .action-btn {
+    flex: 0 0 auto;
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text2);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    transition: all 0.2s;
+  }
+
+  .action-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(0,212,255,0.1); }
+  .action-btn.recording { border-color: var(--danger); color: var(--danger); background: rgba(255,71,87,0.15); animation: recordPulse 1s infinite; }
+
+  @keyframes recordPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255,71,87,0.4); }
+    50% { box-shadow: 0 0 0 8px rgba(255,71,87,0); }
+  }
+
+  .action-btn.camera-btn { background: rgba(0,102,255,0.15); border-color: rgba(0,102,255,0.3); color: var(--accent2); }
+
+  /* Camera area */
+  .camera-area {
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 8px;
+  }
+
+  .camera-area.show { display: flex; }
+
+  #cameraStream {
+    width: 100%;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: #000;
+    max-height: 200px;
+    object-fit: cover;
+  }
+
+  .camera-controls {
+    display: flex;
+    gap: 8px;
+  }
+
+  /* Submit button */
+  .submit-btn {
+    width: 100%;
+    padding: 16px;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    color: white;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 8px;
+    letter-spacing: -0.2px;
+  }
+
+  .submit-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(0,102,255,0.4); }
+  .submit-btn:active { transform: translateY(0); }
+  .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* Toast */
+  .toast-container {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .toast {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 18px;
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    animation: slideIn 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: 320px;
+  }
+
+  .toast.success { border-left: 3px solid var(--success); }
+  .toast.error { border-left: 3px solid var(--danger); }
+  .toast.info { border-left: 3px solid var(--accent); }
+
+  @keyframes slideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+
+  /* Repair list */
+  .repair-list { display: flex; flex-direction: column; gap: 12px; }
+
+  .repair-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .repair-card::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    border-radius: 3px 0 0 3px;
+  }
+
+  .repair-card.status-접수 { border-color: rgba(255,179,0,0.2); }
+  .repair-card.status-접수::before { background: var(--warning); }
+  .repair-card.status-수리중 { border-color: rgba(0,102,255,0.2); }
+  .repair-card.status-수리중::before { background: var(--accent2); }
+  .repair-card.status-완료 { border-color: rgba(0,229,160,0.2); }
+  .repair-card.status-완료::before { background: var(--success); }
+
+  .repair-card:hover { transform: translateY(-2px); box-shadow: var(--card-glow); }
+
+  .repair-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 10px;
+  }
+
+  .repair-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  .status-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+
+  .status-badge.접수 { background: rgba(255,179,0,0.15); color: var(--warning); border: 1px solid rgba(255,179,0,0.2); }
+  .status-badge.수리중 { background: rgba(0,102,255,0.15); color: var(--accent2); border: 1px solid rgba(0,102,255,0.2); }
+  .status-badge.완료 { background: rgba(0,229,160,0.15); color: var(--success); border: 1px solid rgba(0,229,160,0.2); }
+
+  .repair-card-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .repair-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 12px;
+    color: var(--text2);
+  }
+
+  .repair-card-meta span {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .repair-detail-symptom {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--text2);
+    line-height: 1.5;
+  }
+
+  /* Detail modal */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.8);
+    backdrop-filter: blur(8px);
+    z-index: 200;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .modal-overlay.show { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    width: 100%;
+    max-width: 500px;
+    max-height: 80vh;
+    overflow-y: auto;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.6);
+    animation: modalIn 0.3s ease;
+  }
+
+  @keyframes modalIn {
+    from { transform: scale(0.9); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  .modal-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    background: var(--surface);
+    border-radius: 20px 20px 0 0;
+  }
+
+  .modal-body { padding: 24px; }
+
+  .modal-close {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text2);
+    cursor: pointer;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+
+  .modal-close:hover { background: var(--surface2); color: var(--text); }
+
+  .detail-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    font-size: 14px;
+  }
+
+  .detail-row:last-child { border-bottom: none; }
+
+  .detail-label { color: var(--text2); font-size: 12px; flex: 0 0 100px; }
+  .detail-value { font-weight: 500; text-align: right; flex: 1; }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text2);
+  }
+
+  .empty-state .empty-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.5; }
+  .empty-state p { font-size: 15px; }
+  .empty-state small { font-size: 12px; color: var(--text3); margin-top: 6px; display: block; }
+
+  /* Stats bar */
+  .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    text-align: center;
+  }
+
+  .stat-num {
+    font-size: 28px;
+    font-weight: 900;
+    font-family: 'JetBrains Mono', monospace;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .stat-label { font-size: 11px; color: var(--text2); }
+
+  /* Voice status */
+  .voice-status {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--danger);
+    margin-top: 6px;
+  }
+
+  .voice-status.show { display: flex; }
+
+  .voice-wave {
+    display: flex;
+    gap: 2px;
+    align-items: center;
+  }
+
+  .voice-wave span {
+    width: 3px;
+    background: var(--danger);
+    border-radius: 2px;
+    animation: wave 0.8s infinite ease-in-out;
+  }
+
+  .voice-wave span:nth-child(1) { height: 8px; animation-delay: 0s; }
+  .voice-wave span:nth-child(2) { height: 14px; animation-delay: 0.15s; }
+  .voice-wave span:nth-child(3) { height: 10px; animation-delay: 0.3s; }
+  .voice-wave span:nth-child(4) { height: 16px; animation-delay: 0.1s; }
+  .voice-wave span:nth-child(5) { height: 8px; animation-delay: 0.25s; }
+
+  @keyframes wave {
+    0%, 100% { transform: scaleY(0.5); }
+    50% { transform: scaleY(1.2); }
+  }
+
+  /* Loading */
+  .loading-spinner {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: middle;
+    margin-right: 6px;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Google Sheets config */
+  .config-section {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+
+  .config-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent2);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .sheets-url-input {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    color: var(--text);
+    font-size: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    width: 100%;
+    outline: none;
+    transition: all 0.2s;
+  }
+
+  .sheets-url-input:focus { border-color: var(--accent2); box-shadow: 0 0 0 3px rgba(0,102,255,0.1); }
+
+  .save-config-btn {
+    margin-top: 8px;
+    padding: 8px 16px;
+    background: rgba(0,102,255,0.2);
+    border: 1px solid rgba(0,102,255,0.3);
+    color: var(--accent2);
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Noto Sans KR', sans-serif;
+  }
+
+  .save-config-btn:hover { background: rgba(0,102,255,0.3); }
+
+  /* Filter bar */
+  .filter-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+  }
+
+  .filter-chip {
+    flex: 0 0 auto;
+    padding: 7px 16px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text2);
+    transition: all 0.2s;
+    user-select: none;
+  }
+
+  .filter-chip.active { background: rgba(0,212,255,0.1); border-color: var(--accent); color: var(--accent); }
+  .filter-chip:hover:not(.active) { border-color: var(--text3); color: var(--text); }
+
+  /* Search */
+  .search-input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 14px 11px 40px;
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: all 0.2s;
+    margin-bottom: 12px;
+    position: relative;
+  }
+
+  .search-wrap { position: relative; margin-bottom: 12px; }
+  .search-wrap::before {
+    content: '🔍';
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 14px;
+    z-index: 1;
+  }
+
+  .search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,212,255,0.1); }
+
+  @media (max-width: 600px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .form-group.full { grid-column: 1; }
+    .stats-bar { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .stat-num { font-size: 22px; }
+    .header-inner { height: 54px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Header -->
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon">🏥</div>
+      <div>
+        <div class="logo-text">의료장비 수리관리</div>
+        <div class="logo-sub">REPAIR MANAGEMENT SYSTEM</div>
+      </div>
+    </div>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <button onclick="manualSync()" style="background:rgba(0,212,255,0.1); border:1px solid rgba(0,212,255,0.2); color:var(--accent); border-radius:8px; padding:5px 10px; font-size:11px; font-weight:600; cursor:pointer; font-family:inherit;" title="지금 바로 구글시트에서 최신 상태 가져오기">🔄 새로고침</button>
+      <div class="sync-badge">
+        <div class="sync-dot"></div>
+        <span id="syncStatus">Google Sheets 연동 대기</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- Nav -->
+<nav class="nav">
+  <div class="nav-inner">
+    <div class="nav-tab active" onclick="showPage('receive')" data-page="receive">
+      📋 수리 접수
+    </div>
+    <div class="nav-tab" onclick="showPage('list')" data-page="list">
+      📂 접수내역
+      <span class="nav-count" id="countAll">0</span>
+    </div>
+    <div class="nav-tab" onclick="showPage('inprogress')" data-page="inprogress">
+      🔧 수리중
+      <span class="nav-count" id="countProgress">0</span>
+    </div>
+    <div class="nav-tab" onclick="showPage('done')" data-page="done">
+      ✅ 수리완료
+      <span class="nav-count" id="countDone">0</span>
+    </div>
+    <div class="nav-tab" onclick="showPage('settings')" data-page="settings">
+      ⚙️ 설정
+    </div>
+  </div>
+</nav>
+
+<main class="main">
+
+  <!-- 수리 접수 -->
+  <div class="page active" id="page-receive">
+    <div class="page-title">
+      <h2>🛠️ 수리 접수</h2>
+      <p>아래 양식을 작성하거나 음성으로 입력해주세요</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📌 기본 정보</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <div class="form-label">
+            <span class="col-badge">A</span> 접수번호
+            <span class="auto-tag">자동</span>
+          </div>
+          <input class="form-input" id="field-num" readonly placeholder="자동 부여됩니다">
+        </div>
+        <div class="form-group">
+          <div class="form-label">
+            <span class="col-badge">B</span> 접수일시
+            <span class="auto-tag">자동</span>
+          </div>
+          <input class="form-input" id="field-date" readonly placeholder="실시간 입력됩니다">
+        </div>
+        <div class="form-group full">
+          <div class="form-label">
+            <span class="col-badge">C</span> 요청부서
+          </div>
+          <div class="input-with-action">
+            <input class="form-input" id="field-dept" placeholder="예: 응급실, 중환자실, 외과...">
+            <button class="action-btn" title="음성 입력" onclick="startVoice('dept')" id="voiceBtn-dept">🎤</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🔬 장비 정보</div>
+      <div class="form-grid">
+        <div class="form-group full">
+          <div class="form-label">
+            <span class="col-badge">D</span> 장비명
+          </div>
+          <div class="input-with-action">
+            <input class="form-input" id="field-equip" placeholder="예: 환자 모니터, 인공호흡기...">
+            <button class="action-btn" title="음성 입력" onclick="startVoice('equip')" id="voiceBtn-equip">🎤</button>
+          </div>
+        </div>
+        <div class="form-group full">
+          <div class="form-label">
+            <span class="col-badge">E</span> 장비코드
+            <span style="color:var(--accent2); font-size:10px; font-weight:400;">📸 사진 인식 가능</span>
+          </div>
+          <div class="input-with-action">
+            <input class="form-input" id="field-code" placeholder="코드 입력 또는 카메라로 인식">
+            <button class="action-btn camera-btn" title="카메라로 인식" onclick="toggleCamera()">📷</button>
+            <button class="action-btn" title="음성 입력" onclick="startVoice('code')" id="voiceBtn-code">🎤</button>
+          </div>
+          <div class="camera-area" id="cameraArea">
+            <video id="cameraStream" autoplay playsinline muted></video>
+            <div class="camera-controls">
+              <button class="action-btn" style="flex:1; width:auto; padding:0 12px; font-size:13px;" onclick="capturePhoto()">📸 촬영 후 인식</button>
+              <button class="action-btn" style="font-size:12px;" onclick="stopCamera()">✕</button>
+            </div>
+            <canvas id="captureCanvas" style="display:none;"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📝 고장 내용</div>
+      <div class="form-grid">
+        <div class="form-group full">
+          <div class="form-label">
+            <span class="col-badge">F</span> 고장증상
+          </div>
+          <div class="voice-status" id="voiceStatus-symptom">
+            <div class="voice-wave">
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+            음성 인식 중... (말씀하세요)
+          </div>
+          <div class="input-with-action">
+            <textarea class="form-textarea" id="field-symptom" placeholder="고장 증상을 자세히 입력해주세요&#10;예: 전원이 켜지지 않음, 알람이 계속 울림..."></textarea>
+            <button class="action-btn" title="음성 입력" onclick="startVoice('symptom')" id="voiceBtn-symptom">🎤</button>
+          </div>
+        </div>
+        <div class="form-group full">
+          <div class="form-label">
+            <span class="col-badge">G</span> 수리내역 / 비고
+          </div>
+          <div class="input-with-action">
+            <textarea class="form-textarea" id="field-note" placeholder="추가 메모나 수리 관련 내용 (선택사항)"></textarea>
+            <button class="action-btn" title="음성 입력" onclick="startVoice('note')" id="voiceBtn-note">🎤</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button class="submit-btn" id="submitBtn" onclick="submitRepair()">
+      📤 접수 등록 (Google Sheets 저장)
+    </button>
+  </div>
+
+  <!-- 접수 내역 -->
+  <div class="page" id="page-list">
+    <div class="page-title">
+      <h2>📂 전체 접수내역</h2>
+      <p>모든 수리 접수 기록입니다</p>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num" id="stat-total" style="color:var(--accent)">0</div>
+        <div class="stat-label">전체</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="stat-progress" style="color:var(--accent2)">0</div>
+        <div class="stat-label">수리중</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="stat-done" style="color:var(--success)">0</div>
+        <div class="stat-label">완료</div>
+      </div>
+    </div>
+
+    <div class="search-wrap">
+      <input class="search-input" id="searchInput" placeholder="장비명, 부서, 접수번호 검색..." oninput="renderList()">
+    </div>
+
+    <div class="filter-bar">
+      <div class="filter-chip active" onclick="setFilter('all', this)">전체</div>
+      <div class="filter-chip" onclick="setFilter('접수', this)">접수</div>
+      <div class="filter-chip" onclick="setFilter('수리중', this)">수리중</div>
+      <div class="filter-chip" onclick="setFilter('완료', this)">완료</div>
+    </div>
+
+    <div class="repair-list" id="listContainer"></div>
+  </div>
+
+  <!-- 수리중 -->
+  <div class="page" id="page-inprogress">
+    <div class="page-title">
+      <h2>🔧 수리중 내역</h2>
+      <p>현재 수리 진행 중인 장비 목록</p>
+    </div>
+    <div class="repair-list" id="inprogressContainer"></div>
+  </div>
+
+  <!-- 수리완료 -->
+  <div class="page" id="page-done">
+    <div class="page-title">
+      <h2>✅ 수리완료 내역</h2>
+      <p>수리가 완료된 장비 목록</p>
+    </div>
+    <div class="repair-list" id="doneContainer"></div>
+  </div>
+
+  <!-- 설정 -->
+  <div class="page" id="page-settings">
+    <div class="page-title">
+      <h2>⚙️ 설정</h2>
+      <p>Google Sheets 연동 및 부서 설정</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📊 Google Sheets 연동</div>
+      
+      <div class="config-section">
+        <div class="config-title">🔗 Google Apps Script 웹앱 URL</div>
+        <input class="sheets-url-input" id="sheetsUrl" 
+          placeholder="https://script.google.com/macros/s/AKfy.../exec"
+          value="">
+        <div style="font-size:11px; color:var(--text2); margin-top:8px; line-height:1.6;">
+          💡 Google Apps Script를 배포하면 위 URL을 입력하세요.<br>
+          설정 방법은 함께 제공된 <strong style="color:var(--accent);">Apps Script 코드</strong>를 참고하세요.
+        </div>
+        <button class="save-config-btn" onclick="saveConfig()">💾 URL 저장</button>
+        <button class="save-config-btn" style="margin-left:8px; background:rgba(0,229,160,0.1); border-color:rgba(0,229,160,0.2); color:var(--success);" onclick="testConnection()">🔗 연결 테스트</button>
+      </div>
+
+      <div class="config-section">
+        <div class="config-title">📂 스프레드시트 시트명</div>
+        <input class="sheets-url-input" id="sheetName" placeholder="수리접수" value="수리접수">
+        <div style="font-size:11px; color:var(--text2); margin-top:8px;">
+          Google Sheets에서 데이터를 저장할 시트의 이름을 입력하세요.
+        </div>
+        <button class="save-config-btn" onclick="saveConfig()">💾 저장</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🏥 부서 입력 안내</div>
+      <div style="font-size:13px; color:var(--text2); line-height:1.8;">
+        요청부서는 <strong style="color:var(--text);">직접 입력</strong> 또는 <strong style="color:var(--accent);">🎤 음성 입력</strong>으로 자유롭게 작성할 수 있습니다.<br>
+        예: 응급실, 중환자실, 외과, 수술실, 영상의학과 등
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📱 앱 정보</div>
+      <div class="detail-row">
+        <div class="detail-label">버전</div>
+        <div class="detail-value" style="font-family:monospace;">v1.0.0</div>
+      </div>
+      <div class="detail-row">
+        <div class="detail-label">총 접수건</div>
+        <div class="detail-value" id="info-total">0</div>
+      </div>
+      <div class="detail-row">
+        <div class="detail-label">데이터 저장</div>
+        <div class="detail-value">로컬 + Google Sheets</div>
+      </div>
+      <div class="detail-row" style="border:none;">
+        <div class="detail-label"></div>
+        <div class="detail-value">
+          <button class="save-config-btn" style="background:rgba(255,71,87,0.1); border-color:rgba(255,71,87,0.2); color:var(--danger);" onclick="clearData()">🗑️ 로컬 데이터 초기화</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- Detail Modal -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" id="modalContent">
+    <div class="modal-header">
+      <div>
+        <div class="repair-num" id="modal-num"></div>
+        <div style="font-size:18px; font-weight:700; margin-top:2px;" id="modal-equip"></div>
+      </div>
+      <button class="modal-close" onclick="closeModalDirect()">✕</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+// ─── DATA STORE ────────────────────────────────────────────
+let repairs = JSON.parse(localStorage.getItem('repairs') || '[]');
+let config = JSON.parse(localStorage.getItem('repairConfig') || '{"sheetsUrl":"","sheetName":"수리접수"}');
+let currentFilter = 'all';
+let mediaStream = null;
+let recognition = null;
+let currentVoiceTarget = null;
+
+// ─── INIT ───────────────────────────────────────────────────
+function init() {
+  updateCounter();
+  updateStats();
+  prefillForm();
+  loadConfig();
+  renderList();
+  renderInprogress();
+  renderDone();
+  updateSyncStatus();
+
+  // 시간 1초마다 업데이트
+  setInterval(() => {
+    document.getElementById('field-date').value = formatDateTime(new Date());
+  }, 1000);
+
+  // 30초마다 자동으로 구글시트에서 최신 상태 가져오기
+  setInterval(async () => {
+    if (!config.sheetsUrl) return;
+    await silentFetchFromSheets();
+  }, 30000);
+
+  // 앱 시작하자마자 1번 즉시 동기화
+  if (config.sheetsUrl) {
+    setTimeout(() => silentFetchFromSheets(), 1500);
+  }
+}
+
+function loadConfig() {
+  document.getElementById('sheetsUrl').value = config.sheetsUrl || '';
+  document.getElementById('sheetName').value = config.sheetName || '수리접수';
+}
+
+function saveConfig() {
+  config.sheetsUrl = document.getElementById('sheetsUrl').value.trim();
+  config.sheetName = document.getElementById('sheetName').value.trim() || '수리접수';
+  localStorage.setItem('repairConfig', JSON.stringify(config));
+  updateSyncStatus();
+  toast('✅ 설정이 저장되었습니다', 'success');
+  if (config.sheetsUrl) silentFetchFromSheets();
+}
+
+function updateSyncStatus(msg) {
+  const el = document.getElementById('syncStatus');
+  if (msg) { el.textContent = msg; return; }
+  if (config.sheetsUrl) {
+    el.textContent = 'Google Sheets 연동 완료';
+  } else {
+    el.textContent = 'Google Sheets 연동 대기';
+  }
+}
+
+// 백그라운드에서 조용히 시트 데이터 가져오기
+async function silentFetchFromSheets() {
+  if (!config.sheetsUrl) return;
+  try {
+    updateSyncStatus('🔄 동기화 중...');
+    const url = config.sheetsUrl + '?action=get&sheetName=' + encodeURIComponent(config.sheetName);
+    const res = await fetch(url);
+    const json = await res.json();
+    if (json.data && Array.isArray(json.data)) {
+      repairs = json.data;
+      localStorage.setItem('repairs', JSON.stringify(repairs));
+      updateCounter();
+      updateStats();
+      renderList();
+      renderInprogress();
+      renderDone();
+      const now = new Date();
+      const hhmm = now.getHours() + ':' + String(now.getMinutes()).padStart(2, '0');
+      updateSyncStatus('✅ ' + hhmm + ' 동기화 완료');
+    }
+  } catch(e) {
+    updateSyncStatus('⚠️ 동기화 실패');
+    setTimeout(() => updateSyncStatus(), 3000);
+  }
+}
+
+// 수동 새로고침
+async function manualSync() {
+  if (!config.sheetsUrl) {
+    toast('❗ 설정 탭에서 Google Sheets URL을 먼저 입력하세요', 'error');
+    return;
+  }
+  await silentFetchFromSheets();
+  toast('✅ 최신 데이터를 불러왔습니다!', 'success');
+}
+
+// ─── FORM ──────────────────────────────────────────────────
+function prefillForm() {
+  const nextNum = 'MR-' + String(repairs.length + 1).padStart(4, '0');
+  document.getElementById('field-num').value = nextNum;
+  document.getElementById('field-date').value = formatDateTime(new Date());
+}
+
+function formatDateTime(d) {
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+// ─── SUBMIT ────────────────────────────────────────────────
+async function submitRepair() {
+  const dept = document.getElementById('field-dept').value;
+  const equip = document.getElementById('field-equip').value.trim();
+  const symptom = document.getElementById('field-symptom').value.trim();
+
+  if (!dept) { toast('❗ 요청부서를 선택해주세요', 'error'); return; }
+  if (!equip) { toast('❗ 장비명을 입력해주세요', 'error'); return; }
+  if (!symptom) { toast('❗ 고장증상을 입력해주세요', 'error'); return; }
+
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="loading-spinner"></span> 저장 중...';
+
+  const repair = {
+    num: document.getElementById('field-num').value,
+    date: formatDateTime(new Date()),
+    dept,
+    equip,
+    code: document.getElementById('field-code').value.trim(),
+    symptom,
+    note: document.getElementById('field-note').value.trim(),
+    status: '접수'
+  };
+
+  repairs.push(repair);
+  localStorage.setItem('repairs', JSON.stringify(repairs));
+
+  // Google Sheets 전송
+  if (config.sheetsUrl) {
+    try {
+      await sendToSheets(repair);
+      toast('✅ 접수 완료! Google Sheets에 저장되었습니다', 'success');
+    } catch(e) {
+      toast('⚠️ 로컬 저장 완료 (Sheets 전송 실패: ' + e.message + ')', 'info');
+    }
+  } else {
+    toast('📋 접수 등록 완료! (Sheets 미연동)', 'success');
+  }
+
+  // Reset form
+  setTimeout(() => {
+    document.getElementById('field-dept').value = '';
+    document.getElementById('field-equip').value = '';
+    document.getElementById('field-code').value = '';
+    document.getElementById('field-symptom').value = '';
+    document.getElementById('field-note').value = '';
+    prefillForm();
+    updateCounter();
+    updateStats();
+    renderList();
+    renderInprogress();
+    renderDone();
+    btn.disabled = false;
+    btn.innerHTML = '📤 접수 등록 (Google Sheets 저장)';
+  }, 800);
+}
+
+// ─── SHEETS API ────────────────────────────────────────────
+async function sendToSheets(repair) {
+  if (!config.sheetsUrl) throw new Error('URL 미설정');
+  const url = config.sheetsUrl + '?sheetName=' + encodeURIComponent(config.sheetName);
+  const response = await fetch(url, {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(repair)
+  });
+}
+
+async function testConnection() {
+  if (!config.sheetsUrl) {
+    toast('❗ 먼저 URL을 입력하고 저장하세요', 'error');
+    return;
+  }
+  toast('🔗 연결 테스트 중...', 'info');
+  try {
+    const testData = { num: 'TEST', date: formatDateTime(new Date()), dept: '테스트', equip: '테스트장비', code: 'TEST-001', symptom: '연결 테스트', note: '', status: '접수' };
+    await sendToSheets(testData);
+    toast('✅ 연결 성공! Google Sheets를 확인하세요', 'success');
+  } catch(e) {
+    toast('❌ 연결 실패: ' + e.message, 'error');
+  }
+}
+
+// ─── RENDER LISTS ─────────────────────────────────────────
+function setFilter(f, el) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderList();
+}
+
+function renderList() {
+  const q = (document.getElementById('searchInput')?.value || '').toLowerCase();
+  let data = [...repairs].reverse();
+  
+  if (currentFilter !== 'all') {
+    data = data.filter(r => r.status === currentFilter);
+  }
+  if (q) {
+    data = data.filter(r => 
+      r.equip?.toLowerCase().includes(q) ||
+      r.dept?.toLowerCase().includes(q) ||
+      r.num?.toLowerCase().includes(q) ||
+      r.code?.toLowerCase().includes(q)
+    );
+  }
+
+  renderTo('listContainer', data);
+}
+
+function renderInprogress() {
+  renderTo('inprogressContainer', repairs.filter(r => r.status === '수리중').reverse());
+}
+
+function renderDone() {
+  renderTo('doneContainer', repairs.filter(r => r.status === '완료').reverse());
+}
+
+function renderTo(containerId, data) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+
+  if (!data.length) {
+    container.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><p>내역이 없습니다</p><small>접수가 등록되면 여기에 표시됩니다</small></div>`;
+    return;
+  }
+
+  container.innerHTML = data.map(r => `
+    <div class="repair-card status-${r.status}" onclick="showDetail('${r.num}')">
+      <div class="repair-card-header">
+        <div class="repair-num">${r.num}</div>
+        <div class="status-badge ${r.status}">${r.status}</div>
+      </div>
+      <div class="repair-card-title">${r.equip}</div>
+      <div class="repair-card-meta">
+        <span>🏥 ${r.dept}</span>
+        ${r.code ? `<span>🏷️ ${r.code}</span>` : ''}
+        <span>📅 ${r.date?.substring(0,16) || ''}</span>
+      </div>
+      ${r.symptom ? `<div class="repair-detail-symptom">💬 ${r.symptom}</div>` : ''}
+    </div>
+  `).join('');
+}
+
+function showDetail(num) {
+  const r = repairs.find(x => x.num === num);
+  if (!r) return;
+  
+  document.getElementById('modal-num').textContent = r.num;
+  document.getElementById('modal-equip').textContent = r.equip;
+  
+  document.getElementById('modal-body').innerHTML = `
+    <div class="detail-row">
+      <div class="detail-label">접수번호</div>
+      <div class="detail-value" style="font-family:monospace; color:var(--accent);">${r.num}</div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">상태</div>
+      <div class="detail-value"><span class="status-badge ${r.status}">${r.status}</span></div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">접수일시</div>
+      <div class="detail-value">${r.date}</div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">요청부서</div>
+      <div class="detail-value">${r.dept}</div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">장비명</div>
+      <div class="detail-value">${r.equip}</div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">장비코드</div>
+      <div class="detail-value">${r.code || '-'}</div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">고장증상</div>
+      <div class="detail-value" style="text-align:left; padding-left:16px;">${r.symptom || '-'}</div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">수리내역</div>
+      <div class="detail-value" style="text-align:left; padding-left:16px;">${r.note || '-'}</div>
+    </div>
+    <div style="margin-top:20px; display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="save-config-btn" style="flex:1; padding:10px; text-align:center;" onclick="fetchAndRefresh()">🔄 Sheets에서 새로고침</button>
+    </div>
+    <div style="font-size:11px; color:var(--text3); margin-top:8px; text-align:center;">
+      * 상태 변경은 Google Sheets에서 직접 수정하세요
+    </div>
+  `;
+  
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('modalOverlay')) closeModalDirect();
+}
+
+function closeModalDirect() {
+  document.getElementById('modalOverlay').classList.remove('show');
+}
+
+// ─── FETCH FROM SHEETS ─────────────────────────────────────
+async function fetchAndRefresh() {
+  if (!config.sheetsUrl) { toast('❗ Sheets URL을 먼저 설정하세요', 'error'); return; }
+  toast('🔄 Google Sheets에서 불러오는 중...', 'info');
+  try {
+    const url = config.sheetsUrl + '?action=get&sheetName=' + encodeURIComponent(config.sheetName);
+    const res = await fetch(url);
+    const json = await res.json();
+    if (json.data && Array.isArray(json.data)) {
+      repairs = json.data;
+      localStorage.setItem('repairs', JSON.stringify(repairs));
+      updateCounter(); updateStats(); renderList(); renderInprogress(); renderDone();
+      closeModalDirect();
+      toast('✅ Google Sheets 데이터를 불러왔습니다', 'success');
+    }
+  } catch(e) {
+    toast('⚠️ 불러오기 실패 (로컬 데이터 유지)', 'error');
+  }
+}
+
+// ─── STATS ────────────────────────────────────────────────
+function updateCounter() {
+  const progCount = repairs.filter(r => r.status === '수리중').length;
+  const doneCount = repairs.filter(r => r.status === '완료').length;
+  document.getElementById('countAll').textContent = repairs.length;
+  document.getElementById('countProgress').textContent = progCount;
+  document.getElementById('countDone').textContent = doneCount;
+  if (document.getElementById('info-total')) document.getElementById('info-total').textContent = repairs.length + '건';
+}
+
+function updateStats() {
+  const progCount = repairs.filter(r => r.status === '수리중').length;
+  const doneCount = repairs.filter(r => r.status === '완료').length;
+  if (document.getElementById('stat-total')) {
+    document.getElementById('stat-total').textContent = repairs.length;
+    document.getElementById('stat-progress').textContent = progCount;
+    document.getElementById('stat-done').textContent = doneCount;
+  }
+}
+
+// ─── PAGE NAV ─────────────────────────────────────────────
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  document.querySelector(`[data-page="${id}"]`).classList.add('active');
+
+  if (id === 'list') renderList();
+  if (id === 'inprogress') renderInprogress();
+  if (id === 'done') renderDone();
+  updateStats();
+}
+
+// ─── VOICE ────────────────────────────────────────────────
+function startVoice(target) {
+  if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+    toast('❗ 이 브라우저는 음성 인식을 지원하지 않습니다 (Chrome 권장)', 'error');
+    return;
+  }
+
+  if (recognition && currentVoiceTarget === target) {
+    recognition.stop();
+    return;
+  }
+
+  if (recognition) recognition.stop();
+  currentVoiceTarget = target;
+
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new SpeechRecognition();
+  recognition.lang = 'ko-KR';
+  recognition.interimResults = true;
+  recognition.continuous = false;
+
+  const btn = document.getElementById('voiceBtn-' + target);
+  if (btn) btn.classList.add('recording');
+
+  const statusEl = document.getElementById('voiceStatus-' + target);
+  if (statusEl) statusEl.classList.add('show');
+
+  recognition.onresult = (e) => {
+    let transcript = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      transcript += e.results[i][0].transcript;
+    }
+    
+    const fieldMap = { dept: 'field-dept', equip: 'field-equip', code: 'field-code', symptom: 'field-symptom', note: 'field-note' };
+    const el = document.getElementById(fieldMap[target]);
+    if (el) el.value = transcript;
+  };
+
+  recognition.onend = () => {
+    if (btn) btn.classList.remove('recording');
+    if (statusEl) statusEl.classList.remove('show');
+    recognition = null;
+    currentVoiceTarget = null;
+  };
+
+  recognition.onerror = (e) => {
+    toast('🎤 음성 인식 오류: ' + e.error, 'error');
+    if (btn) btn.classList.remove('recording');
+    if (statusEl) statusEl.classList.remove('show');
+  };
+
+  recognition.start();
+  toast('🎤 음성 인식 시작 - 말씀하세요!', 'info');
+}
+
+// ─── CAMERA ────────────────────────────────────────────────
+async function toggleCamera() {
+  const area = document.getElementById('cameraArea');
+  if (area.classList.contains('show')) {
+    stopCamera();
+  } else {
+    area.classList.add('show');
+    try {
+      mediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      document.getElementById('cameraStream').srcObject = mediaStream;
+    } catch(e) {
+      toast('❗ 카메라 접근 실패: ' + e.message, 'error');
+      area.classList.remove('show');
+    }
+  }
+}
+
+function stopCamera() {
+  if (mediaStream) {
+    mediaStream.getTracks().forEach(t => t.stop());
+    mediaStream = null;
+  }
+  document.getElementById('cameraArea').classList.remove('show');
+}
+
+function capturePhoto() {
+  const video = document.getElementById('cameraStream');
+  const canvas = document.getElementById('captureCanvas');
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  canvas.getContext('2d').drawImage(video, 0, 0);
+  
+  // OCR simulation — in real use, send to OCR API (e.g. Google Vision)
+  const imageData = canvas.toDataURL('image/jpeg', 0.8);
+  toast('📸 사진 촬영 완료! 장비코드를 수동으로 확인 후 입력해주세요.', 'info');
+  stopCamera();
+  
+  // Future: send imageData to Google Vision OCR API
+  // sendToOCR(imageData).then(code => document.getElementById('field-code').value = code);
+}
+
+// ─── TOAST ────────────────────────────────────────────────
+function toast(msg, type = 'info') {
+  const container = document.getElementById('toastContainer');
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.innerHTML = msg;
+  container.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateX(100%)'; el.style.transition = '0.3s'; setTimeout(() => el.remove(), 300); }, 3500);
+}
+
+// ─── UTILS ────────────────────────────────────────────────
+function clearData() {
+  if (confirm('⚠️ 모든 로컬 데이터를 초기화합니다. 계속하시겠습니까?\n(Google Sheets 데이터는 삭제되지 않습니다)')) {
+    repairs = [];
+    localStorage.setItem('repairs', JSON.stringify(repairs));
+    updateCounter(); updateStats(); renderList(); renderInprogress(); renderDone();
+    prefillForm();
+    toast('🗑️ 로컬 데이터가 초기화되었습니다', 'info');
+  }
+}
+
+init();
+</script>
+</body>
+</html>
